@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Карточки для учёбы</title>
+<meta name="claude:search" content="Сайт для запоминания: карточки с вопросами и ответами и тест с вариантами. Можно создавать наборы по разным предметам и добавлять свои карточки. Оформлен как библиотечные карточки (флэшкарты).">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f8f9fe;--card:#fff;--ink:#1a1d2e;--mut:#6b7190;--line:#dde1f1;--blue:#3b52c4;--ok:#d3f0dc;--no:#f8d9de;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root[data-theme=dark]{--bg:#12141f;--card:#1d2030;--ink:#eceefa;--mut:#a3a8c3;--line:#343950;--blue:#98a8ff;--ok:#1d4a31;--no:#54252e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Golos Text',system-ui,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0);background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;padding:10px 16px}
+header div{flex:1;color:var(--blue);font-weight:800;font-size:20px}
+main{max-width:600px;margin:auto;padding:16px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-width:0}
+button{cursor:pointer;font-weight:600}
+.w{display:block;width:100%;margin:10px 0;overflow-wrap:anywhere}
+.banner{background:#2fb4bd;color:#0d4a50;border-radius:18px;text-align:center;font-size:34px;font-weight:800;padding:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;text-align:left;overflow-wrap:anywhere}
+i{font-style:normal;color:#f2a200;white-space:nowrap}
+.act{display:block;width:100%;text-align:left;border:0;border-radius:24px;padding:24px;margin:14px 0;color:#fff}
+.act b{display:block;font-size:22px}.act i{color:#ffd500;font-size:24px}
+.big{font-size:28px;text-align:center;padding:40px 16px}
+.ok{background:var(--ok)}.no{background:var(--no)}
+textarea{width:100%;min-height:110px}
+</style>
+</head>
+<body>
+<header><div>📚 Мои слова</div><button id="th" aria-label="Сменить тему">🌙</button><button id="home">🏠 Домой</button></header>
+<main id="view"></main>
+<script>
+const KEY='study-cards';
+let decks=[{n:'Корейские слова',c:`성명=Ism Familya
+국적=Millat
+생년월일=Tug'ilgan yil, oy, kun
+성별=Jins
+연락처=Kontakt (o'qilishi: [열락처])
+이메일=E-mail
+목적=Maqsad
+취미=Qiziqish
+입학하다=O'qishga kirmoq
+취직하다=Ishga kirmoq
+사업하다=Biznes qilmoq
+동쪽=Sharq tomon
+서쪽=G'arb tomon
+남쪽=Janub tomon
+북쪽=Shimol tomon
+산=Tog'
+바다=Dengiz
+강=Daryo
+호수=Ko'l
+도시=Shahar
+시골=Qishloq
+섬=Orol
+아주=Juda
+별로=Unchalik emas
+전혀=Umuman
+부르다=Chaqirmoq, kuylamoq
+뵙다=Ko'rishmoq (hurmat shakli)
+벚꽃=Olcha guli
+남이섬=Nami oroli
+소개하다=Tanishtirmoq
+파리=Parij
+에펠 탑=Efel minorasi
+위치=Joylashuv (location)
+방법=Usul, yo'l, metod
+동물=Hayvon
+Ot+에 대해서=Haqida (grammatik qo'shimcha)
+새=Yangi
+자기소개=O'zini tanishtirish
+거의=Deyarli
+한국학=Koreyashunoslik (fakultet)
+꽃=Gul
+말=Ot (hayvon)
+요금=To'lov, haq
+참외=Koreys qovuni
+시끄럽다=Shovqinli bo'lmoq
+소식=Yangilik, xabar`.split('\n').map(x=>x.split('='))}];
+const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+decks=load(KEY,decks);
+let st=load('study-stars',{}),d=0,page='home',open=true,q=null;
+const $=id=>document.getElementById(id),V=$('view');
+const mix=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+function el(tag,text,cls,fn,to=V){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;if(fn)e.onclick=fn;to.append(e);return e}
+const got=w=>st[d+'|'+w]||(st[d+'|'+w]={});
+const mark=(w,k)=>{got(w)[k]=1;put('study-stars',st)};
+const stars=(n,to)=>el('i','★'.repeat(n)+'☆'.repeat(3-n),'',null,to);
+try{speechSynthesis.getVoices()}catch(e){}
+const say=t=>{try{const u=new SpeechSynthesisUtterance(t.replace('Ot+',''));u.lang='ko-KR';u.rate=.8;const all=speechSynthesis.getVoices(),ko=all.filter(v=>/^ko/i.test(v.lang));u.voice=ko.find(v=>/google|natural|yuna/i.test(v.name))||ko[0]||null;if(all.length&&!ko.length){alarmText('На этом устройстве нет корейского голоса.');return}if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();let on=false;const fail=()=>alarmText('Звук не запустился. Откройте сайт в Chrome и проверьте корейский язык в настройках синтеза речи телефона.');u.onstart=()=>{on=true;const w=$('warn');if(w)w.remove()};u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')fail()};speechSynthesis.speak(u);setTimeout(()=>{if(!on&&!speechSynthesis.speaking)fail()},2500)}catch(e){alarmText('Этот браузер не умеет озвучивать. Откройте сайт в Chrome.')}};
+const alarmText=m=>{if($('warn'))return;const p=el('p',m,'no');p.id='warn';p.style.cssText='position:sticky;top:70px;padding:12px;border-radius:12px';V.prepend(p)};
+let ac;
+const beep=ok=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();(ok?[660,990]:[220,160]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.14;o.type=ok?'sine':'square';o.frequency.value=f;g.gain.setValueAtTime(ok?.25:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.17)})}catch(e){}};
+const go=p=>{page=p;q=p==='home'||p==='study'?null:{l:mix([...decks[d].c]),k:0,n:0,a:null};render();scrollTo(0,0)};
+function render(){
+  V.textContent='';const c=decks[d].c;
+  if(page==='home')return home(c);
+  if(page==='study'){
+    el('p','Нажмите на слово: услышите произношение и увидите перевод.');
+    c.forEach(([k,u])=>{const b=el('button','🔊 '+k,'w',()=>{say(k);b.textContent='🔊 '+k+': '+u;mark(k,'s')})});return;
+  }
+  if(q.k>=q.l.length){el('div',`Результат: ${q.n} из ${q.l.length}`,'big');el('button','Ещё раз','w',()=>go(page));return}
+  const [k,u]=q.l[q.k],next=()=>{q.k++;q.a=null;q.o=null;render()};
+  el('p',`${q.k+1} из ${q.l.length}`);
+  if(page==='quiz'){
+    if(!q.o){const r=Math.random()<.5?1:0;q.r=r;q.right=[k,u][1-r];q.o=mix([q.right,...mix([...new Set(c.map(x=>x[1-r]))].filter(x=>x!==q.right)).slice(0,3)])}
+    el('div',[k,u][q.r],'big');
+    q.o.forEach(o=>el('button',o,'w'+(q.a===null?'':o===q.right?' ok':o===q.a?' no':''),()=>{if(q.a!==null)return;q.a=o;beep(o===q.right);if(o===q.right){q.n++;mark(k,'q')}render()}));
+    if(q.a!==null)el('button','Дальше','w',next);
+  }else{
+    el('div',u,'big');
+    const t=el('input','','w');t.placeholder='Напишите по-корейски';t.value=q.a||'';
+    if(q.a===null){
+      const check=()=>{if(!t.value.trim())return;q.a=t.value;const right=t.value.replace(/\s/g,'')===k.replace(/\s/g,'');beep(right);if(right){q.n++;mark(k,'t')}render()};
+      t.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)check()};el('button','Проверить','w',check);
+    }else{const ok=q.a.replace(/\s/g,'')===k.replace(/\s/g,'');t.className='w '+(ok?'ok':'no');el('p',(ok?'Верно: ':'Правильно: ')+k);el('button','Дальше','w',next)}
+  }
+}
+function home(c){
+  const s=el('select','','w');s.setAttribute('aria-label','Набор');decks.forEach((x,i)=>s.add(new Option(x.n+' ('+x.c.length+')',i,false,i===d)));s.onchange=()=>{d=+s.value;render()};
+  el('div','У тебя получится!','banner');
+  el('button',open?'▴ Скрыть слова':'▾ Показать слова','w',()=>{open=!open;render()});
+  if(open){const g=el('div','','grid');c.forEach(([k])=>{const b=el('button','','',()=>say(k),g),x=got(k);el('span',k,'',null,b);stars((x.s||0)+(x.q||0)+(x.t||0),b)})}
+  const many=new Set(c.map(x=>x[1])).size>1;
+  [['study','📖 Учить слова','Произношение и значение','#0094ab','s',c.length],['quiz','🔤 Тест (A-B-C-D)','Корейский ↔ узбекский','#cc2b2b','q',many],['type','⌨️ Напиши слово','Видишь узбекское, пишешь корейское','#7b3794','t',c.length]].forEach(([p,n,info,col,key,on])=>{
+    if(!on)return;const b=el('button','','act',()=>go(p));b.style.background=col;el('b',n,'',null,b);el('div',info,'',null,b);
+    stars(c.length?Math.floor(3*c.filter(x=>got(x[0])[key]).length/c.length):0,b);
+  });
+  el('p','Добавить слова (каждое с новой строки: слово = перевод)');
+  const t=el('textarea'),m=el('p');t.setAttribute('aria-label','Новые слова');
+  const add=(list)=>{const bad=[];t.value.split('\n').filter(x=>x.trim()).forEach(x=>{const i=x.indexOf('='),a=x.slice(0,i).trim(),b=x.slice(i+1).trim();i>0&&a&&b?list.push([a,b]):bad.push(x)});put(KEY,decks);return bad};
+  el('button','Добавить в этот набор','w',()=>{const bad=add(c);render();if(bad.length){V.querySelector('textarea').value=bad.join('\n');V.querySelector('textarea+p').textContent='В этих строках не хватает «=», слова или перевода.'}});
+  const name=el('input','','w');name.placeholder='Название нового набора';
+  el('button','Создать новый набор','w',()=>{const n=name.value.trim();if(!n){m.textContent='';name.focus();return}const l=[];add(l);decks.push({n,c:l});d=decks.length-1;put(KEY,decks);render()});
+  el('button','↺ Сбросить прогресс','w',e=>{const b=e.target;if(b.dataset.sure){st={};put('study-stars',st);render()}else{b.dataset.sure=1;b.textContent='Нажмите ещё раз, чтобы сбросить'}});
+}
+const theme=t=>{document.documentElement.dataset.theme=t;put('study-theme',t)};
+theme(load('study-theme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('th').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('home').onclick=()=>go('home');
+render();
+</script>
+</body>
+</html>
